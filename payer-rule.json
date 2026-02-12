@@ -1,0 +1,28 @@
+{
+  "payer_id": "blue_cross_nm",
+  "cpt_code": "72148",
+  "procedure_name": "MRI Lumbar Spine (w/o contrast)",
+  "policy_requirements": [
+    {
+      "rule_id": "REQ_001",
+      "type": "prerequisite",
+      "description": "6 weeks of conservative therapy (PT/Chiro)",
+      "lookback_period_days": 42
+    }
+  ],
+  "contraindications": [
+    {
+      "rule_id": "CONTRA_001",
+      "description": "Presence of Cardiac Pacemaker",
+      "icd_10_code": "Z95.0",
+      "risk_level": "CRITICAL_DENIAL",
+      "instruction": "Requires clearance from Cardiology before authorization."
+    },
+    {
+      "rule_id": "CONTRA_002",
+      "description": "Metallic foreign body in orbit",
+      "icd_10_code": "Z18.10",
+      "risk_level": "SAFETY_HAZARD"
+    }
+  ]
+}

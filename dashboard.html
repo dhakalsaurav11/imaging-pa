@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Imaging PA Platform - Nurse Queue</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [cases, setCases] = useState([]); 
+            const [selectedCase, setSelectedCase] = useState(null); // Controls the Modal
+            const [modalData, setModalData] = useState(null);
+            const [loading, setLoading] = useState(true);
+
+            // Fetch Queue List
+            const fetchQueue = async () => {
+                setLoading(true);
+                try {
+                    const response = await fetch('/api/queue');
+                    const data = await response.json();
+                    setCases(data);
+                } catch (error) { console.error(error); }
+                setLoading(false);
+            };
+
+            // Fetch Specific Case Details when "Review" is clicked
+            const openCase = async (caseId) => {
+                try {
+                    const response = await fetch(`/api/case/${caseId}`);
+                    const data = await response.json();
+                    setModalData(data);
+                    setSelectedCase(caseId);
+                } catch (error) { console.error(error); }
+            };
+
+            const closeCase = () => {
+                setSelectedCase(null);
+                setModalData(null);
+            };
+
+            useEffect(() => { fetchQueue(); }, []);
+
+            // --- RENDER HELPERS ---
+            
+            // Highlights the evidence in the text
+            const renderHighlightedNote = (text, snippet) => {
+                if (!snippet) return text;
+                const parts = text.split(snippet);
+                return (
+                    <span>
+                        {parts.map((part, i) => (
+                            <React.Fragment key={i}>
+                                {part}
+                                {i < parts.length - 1 && (
+                                    <span class="bg-yellow-200 text-yellow-800 font-bold px-1 rounded border border-yellow-300">
+                                        {snippet}
+                                    </span>
+                                )}
+                            </React.Fragment>
+                        ))}
+                    </span>
+                );
+            };
+
+            const handleAction = async (actionType) => {
+                if (!modalData) return;
+                
+                // 1. Send Data to Backend
+                try {
+                    await fetch(`/api/case/${selectedCase}/act`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            action_type: actionType,
+                            note: modalData.draft_message // Send the drafted text
+                        })
+                    });
+                    
+                    // 2. Refresh Queue to show new status
+                    await fetchQueue();
+                    
+                    // 3. Close Modal
+                    closeCase();
+                    
+                } catch (error) { console.error(error); }
+            };
+
+            return (
+                <div class="min-h-screen flex flex-col relative">
+                    {/* Header */}
+                    <header class="bg-indigo-600 text-white p-4 shadow-lg">
+                        <div class="container mx-auto flex justify-between items-center">
+                            <h1 class="text-xl font-bold tracking-tight">
+                                <i class="fa-solid fa-layer-group mr-2"></i>
+                                Imaging Intelligence Platform
+                            </h1>
+                            <div class="text-indigo-200 text-sm">Live System • Connected to FHIR</div>
+                        </div>
+                    </header>
+
+                    {/* Main Queue */}
+                    <main class="container mx-auto p-6 flex-grow">
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                                <h2 class="font-semibold text-slate-700">Prior Authorization Queue</h2>
+                                <button onClick={fetchQueue} class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded text-sm font-medium transition">
+                                    <i class="fa-solid fa-rotate-right mr-2"></i> Refresh Live Data
+                                </button>
+                            </div>
+                            <table class="w-full text-left">
+                                <thead class="bg-slate-50 text-xs uppercase text-slate-500 font-semibold">
+                                    <tr>
+                                        <th class="p-4">Status</th>
+                                        <th class="p-4">Patient / Case ID</th>
+                                        <th class="p-4">Procedure</th>
+                                        <th class="p-4">AI Risk Assessment</th>
+                                        <th class="p-4">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    {cases.map(c => (
+                                        <tr key={c.id} class="hover:bg-slate-50 transition">
+                                            <td class="p-4">
+                                                <span class={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                                    ${c.riskScore === 'CRITICAL' ? 'bg-red-100 text-red-800' : 
+                                                      c.riskScore === 'LOW' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                                                    {c.status}
+                                                </span>
+                                            </td>
+                                            <td class="p-4">
+                                                <div class="font-medium text-slate-900">{c.patient}</div>
+                                                <div class="text-slate-500 text-xs">{c.id}</div>
+                                            </td>
+                                            <td class="p-4 text-sm text-slate-600">{c.procedure}</td>
+                                            <td class="p-4">
+                                                <div class="flex items-center space-x-2">
+                                                    {c.riskScore === 'CRITICAL' && <i class="fa-solid fa-triangle-exclamation text-red-500"></i>}
+                                                    <span class={`text-sm font-medium 
+                                                        ${c.riskScore === 'CRITICAL' ? 'text-red-600' : 'text-green-600'}`}>
+                                                        {c.riskReason}
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td class="p-4">
+                                                <button onClick={() => openCase(c.id)} class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">Review &rarr;</button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </main>
+
+                    {/* --- THE MODAL (CASE DETAIL) --- */}
+                    {selectedCase && modalData && (
+                        <div class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4 z-50">
+                            <div class="bg-white rounded-xl shadow-2xl max-w-4xl w-full flex overflow-hidden max-h-[90vh]">
+                                
+                                {/* Left Side: The Evidence (Clinical Note) */}
+                                <div class="w-1/2 p-6 border-r border-gray-200 bg-gray-50 overflow-y-auto">
+                                    <h3 class="text-xs uppercase font-bold text-gray-500 mb-4">Source Document: Clinical Note</h3>
+                                    <div class="bg-white p-6 rounded shadow border border-gray-200 font-mono text-sm leading-relaxed text-gray-700 whitespace-pre-wrap">
+                                        {renderHighlightedNote(modalData.full_note, modalData.highlight_snippet)}
+                                    </div>
+                                    <div class="mt-4 text-xs text-gray-400">
+                                        AI Analysis: Scanned for "Physical Therapy" keywords and duration patterns.
+                                    </div>
+                                </div>
+
+                                {/* Right Side: The Action (Draft Email) */}
+                                <div class="w-1/2 p-6 flex flex-col">
+                                    <div class="flex justify-between items-start mb-6">
+                                        <div>
+                                            <h2 class="text-xl font-bold text-gray-900">Missing Evidence Detected</h2>
+                                            <p class="text-sm text-gray-500 mt-1">Payer requires 6 weeks. Found: <span class="font-bold text-red-600">{modalData.highlight_snippet}</span>.</p>
+                                        </div>
+                                        <button onClick={closeCase} class="text-gray-400 hover:text-gray-600">
+                                            <i class="fa-solid fa-xmark text-xl"></i>
+                                        </button>
+                                    </div>
+
+                                    {/* PDF GENERATION BUTTON */}
+                                    <div class="mb-6">
+                                        <button 
+                                            onClick={() => window.location.href=`/api/case/${selectedCase}/download`}
+                                            class="w-full bg-white border-2 border-indigo-100 hover:border-indigo-500 text-indigo-700 px-4 py-3 rounded-lg font-bold flex items-center justify-center transition group"
+                                        >
+                                            <i class="fa-solid fa-file-pdf text-2xl mr-3 group-hover:scale-110 transition"></i>
+                                            <div class="text-left">
+                                                <div class="text-sm">Generate Evidence Packet</div>
+                                                <div class="text-xs text-gray-400 font-normal">PDF • Ready for Fax/Upload</div>
+                                            </div>
+                                        </button>
+                                    </div>
+
+                                    {/* Action Card */}
+                                    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+                                        <h4 class="text-sm font-bold text-yellow-800 mb-2">Recommended Action: Provider Query</h4>
+                                        <textarea 
+                                            class="w-full h-32 p-3 text-sm border-gray-300 rounded focus:ring-indigo-500 focus:border-indigo-500"
+                                            defaultValue={modalData.draft_message}
+                                        ></textarea>
+                                    </div>
+
+                                    <div class="mt-auto flex space-x-3">
+                                        <button 
+                onClick={() => handleAction('SEND_TO_PROVIDER')} 
+                class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded font-medium shadow-sm transition"
+            >
+                <i class="fa-solid fa-paper-plane mr-2"></i> Send to Provider
+            </button>
+                                        <button onClick={closeCase} class="flex-1 bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded font-medium hover:bg-gray-50">
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
