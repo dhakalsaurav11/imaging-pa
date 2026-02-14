@@ -1,3 +1,25 @@
+"""
+Imaging Intelligence Prototype - Ingestion & Risk Logic
+=====================================================
+Purpose:
+    A standalone Proof-of-Concept (PoC) script demonstrating the core
+    "Ingestion Layer" and "Denial Risk Scoring" logic.
+    
+    This script served as the architectural blueprint for the full FastAPI backend.
+
+Key Functions:
+    - Connects to HAPI FHIR R4 to fetch live clinical conditions.
+    - Applies a hardcoded "Blue Cross NM" payer rule set.
+    - Detects high-risk ICD-10 codes (e.g., Z95.0) and flags them as "High Denial Risk".
+
+Usage:
+    Useful for testing core logic in isolation without the web server overhead.
+    $ python ingestion-script.py
+
+Author: Saurav Dhakal
+Version: 1.0.0-alpha
+Last Updated: 2026-02-12
+"""
 import requests
 import json
 from datetime import datetime, timedelta

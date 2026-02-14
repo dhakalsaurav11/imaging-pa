@@ -1,3 +1,25 @@
+"""
+Imaging Intelligence Utility - FHIR Data Seeder
+===============================================
+Purpose:
+    Generates controlled test data in the public HAPI FHIR Sandbox.
+    Crucial for simulating specific denial scenarios (e.g., Pacemaker contraindication)
+    without relying on unstable public data.
+
+Process:
+    1. Creates a new 'Patient' resource.
+    2. Adds a specific 'Condition' resource (ICD-10: Z95.0 - Cardiac Pacemaker).
+    3. Links the Condition to the Patient.
+    4. Outputs the new Patient ID for use in the main application.
+
+Usage:
+    Run once to generate a fresh test case:
+    $ python setup_data.py
+
+Author: Saurav Dhakal
+Version: 1.0.0-alpha
+Last Updated: 2026-02-12
+"""
 import requests
 import json
 

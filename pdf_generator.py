@@ -1,3 +1,22 @@
+"""
+Imaging Intelligence Module - PDF Evidence Packet Generator
+===========================================================
+Purpose:
+    Dynamically assembles a professional "Prior Authorization Request" packet.
+    Replaces manual fax cover sheets with an automated, standardized PDF.
+
+Features:
+    - Generates a PDF byte stream in memory (no temp files).
+    - Includes Patient Demographics & Procedure Codes.
+    - Highlights the specific "Medical Necessity" criteria met.
+    - Embeds the exact snippet of the Clinical Note as proof.
+
+Dependencies:
+    - reportlab: For programmatic PDF creation.
+
+Author: Saurav Dhakal
+Version: 1.0.0-alpha
+"""
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
 from reportlab.lib import colors

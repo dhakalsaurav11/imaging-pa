@@ -1,3 +1,23 @@
+"""
+Imaging Intelligence Module - NLP Engine (Unstructured Data)
+============================================================
+Purpose:
+    Parses unstructured clinical text to extract key evidence required for Prior Authorization.
+    Focuses on "Conservative Therapy" duration, a common reason for soft denials.
+
+Logic:
+    - Normalizes text to lowercase.
+    - Scans for modalities: "Physical Therapy", "Chiropractic", "NSAIDs".
+    - Uses Regular Expressions (Regex) to extract numerical duration (weeks/months).
+    - Compares findings against Payer Rules (Default: 6 weeks).
+
+Usage:
+    result = extract_conservative_therapy(clinical_note_text)
+    if result['found']: ...
+
+Author: Saurav Dhakal
+Version: 1.0.0-alpha
+"""
 import re
 
 def extract_conservative_therapy(text):

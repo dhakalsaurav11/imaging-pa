@@ -1,12 +1,31 @@
+"""
+Imaging PA - Backend API
+=========================================================================
+Purpose:
+    Serves as the central orchestration engine for the platform.
+    - Hosts the FastAPI server.
+    - Manages the "Nurse Queue" state (in-memory database).
+    - Connects to the FHIR Sandbox for live clinical data.
+    - Coordinates the NLP Engine and PDF Generator.
+
+Key Components:
+    - @app.get("/api/queue"): Runs the Denial Risk Rules and returns the current worklist.
+    - @app.post("/api/case/{id}/act"): Handles workflow transitions (e.g., Send to Provider).
+    - @app.get("/api/case/{id}/download"): Triggers the PDF Packet generation.
+
+Author: Saurav Dhakal
+Version: 1.0.0-alpha
+Last Updated: 2026-02-12
+"""
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, StreamingResponse # <--- CRITICAL IMPORT
+from fastapi.responses import HTMLResponse, StreamingResponse #
 from pydantic import BaseModel
 from datetime import datetime
 import requests
 import io
 
-# Import your custom modules
+# Import custom modules
 from nlp_engine import extract_conservative_therapy
 from pdf_generator import generate_pa_packet
 
@@ -151,7 +170,7 @@ def perform_action(case_id: str, request: ActionRequest):
     CASE_DB[case_id]["history"].append(log_entry)
     return {"status": "success", "new_state": CASE_DB[case_id]["status"]}
 
-# --- NEW: DOWNLOAD ENDPOINT ---
+# --- DOWNLOAD ENDPOINT ---
 @app.get("/api/case/{case_id}/download")
 def download_packet(case_id: str):
     # 1. Gather Data
